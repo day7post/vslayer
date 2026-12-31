@@ -1,0 +1,39 @@
+{
+  "name": "vslayer",
+  "version": "1.0.0",
+  "description": "Layered settings compiler for VS Code, Cursor & Windsurf: extends inheritance, settings.local.json overrides, [os] platform scopes, provenance tracing, and bidirectional UI capture. Zero dependencies.",
+  "type": "module",
+  "bin": {
+    "vslayer": "./bin/vslayer.js"
+  },
+  "exports": {
+    ".": "./src/index.js",
+    "./jsonc": "./src/jsonc.js",
+    "./engine": "./src/engine.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "bench": "node benchmarks/bench.js",
+    "doctor": "node bin/vslayer.js doctor"
+  },
+  "keywords": [
+    "vscode",
+    "settings",
+    "jsonc",
+    "extends",
+    "local-settings",
+    "platform-settings",
+    "cursor",
+    "windsurf",
+    "cli",
+    "developer-tools"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/day7post/vslayer.git"
+  }
+}

@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>vslayer — Interactive Layered VS Code Settings Inspector</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --panel: #161b22;
+      --panel-2: #1c2128;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #58a6ff;
+      --green: #3fb950;
+      --yellow: #d29922;
+      --red: #f85149;
+      --purple: #bc8cff;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.5;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      background: var(--panel);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand h1 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
+    .badge {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-family: var(--mono);
+    }
+    .badge.live { border-color: var(--green); color: var(--green); }
+    .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .os-btn {
+      background: var(--panel-2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 5px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-family: var(--mono);
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+    .os-btn:hover { color: var(--text); border-color: var(--accent); }
+    .os-btn.active { background: rgba(88,166,255,0.14); color: var(--accent); border-color: var(--accent); font-weight: 600; }
+    .host-input {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-family: var(--mono);
+      width: 150px;
+    }
+    main {
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      gap: 16px;
+      padding: 16px 20px;
+      max-width: 1520px;
+      margin: 0 auto;
+    }
+    @media (max-width: 960px) { main { grid-template-columns: 1fr; } }
+    .col { display: flex; flex-direction: column; gap: 14px; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .card-hd {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 14px;
+      border-bottom: 1px solid var(--border);
+      background: var(--panel-2);
+      font-size: 12px;
+      font-family: var(--mono);
+      color: var(--muted);
+    }
+    .card-hd strong { color: var(--text); }
+    .tag {
+      font-size: 11px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: rgba(88,166,255,0.12);
+      color: var(--accent);
+    }
+    .tag.local { background: rgba(188,140,255,0.14); color: var(--purple); }
+    .tag.out { background: rgba(63,185,80,0.14); color: var(--green); }
+    textarea {
+      width: 100%;
+      min-height: 155px;
+      background: var(--bg);
+      color: var(--text);
+      border: 0;
+      padding: 12px 14px;
+      font-family: var(--mono);
+      font-size: 12.5px;
+      line-height: 1.5;
+      resize: vertical;
+      outline: none;
+    }
+    pre {
+      margin: 0;
+      padding: 12px 14px;
+      background: var(--bg);
+      font-family: var(--mono);
+      font-size: 12.5px;
+      overflow-x: auto;
+      max-height: 330px;
+    }
+    .error-bar {
+      display: none;
+      padding: 10px 14px;
+      background: rgba(248,81,73,0.12);
+      border-bottom: 1px solid var(--red);
+      color: #ffa198;
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+    .prov-list { max-height: 380px; overflow-y: auto; }
+    .prov-row {
+      padding: 9px 14px;
+      border-bottom: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+    .prov-row:last-child { border-bottom: 0; }
+    .prov-key { color: var(--accent); font-weight: 600; margin-bottom: 4px; }
+    .prov-step { display: flex; gap: 8px; align-items: baseline; padding-left: 10px; color: var(--muted); }
+    .prov-step.final { color: var(--text); }
+    .prov-op { font-size: 10px; padding: 0 5px; border-radius: 4px; border: 1px solid var(--border); }
+    .prov-op.delete { color: var(--red); border-color: var(--red); }
+    .prov-op.array-merge { color: var(--yellow); border-color: var(--yellow); }
+    .search-box {
+      width: 100%;
+      background: var(--bg);
+      border: 0;
+      border-bottom: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 14px;
+      font-family: var(--mono);
+      font-size: 12px;
+      outline: none;
+    }
+    .issues { font-size: 12px; color: var(--muted); padding: 0 20px 18px; max-width: 1520px; margin: 0 auto; }
+    .issues a { color: var(--accent); text-decoration: none; }
+    .issues a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>vslayer</h1>
+      <span id="modeBadge" class="badge">Playground Mode</span>
+      <span class="badge">Solves vscode #15909 · #5595 · #40233</span>
+    </div>
+    <div class="controls">
+      <button class="os-btn active" data-os="macos">macOS</button>
+      <button class="os-btn" data-os="windows">Windows</button>
+      <button class="os-btn" data-os="linux">Linux</button>
+      <button class="os-btn" data-os="wsl">WSL</button>
+      <input id="hostInput" class="host-input" value="work-laptop" title="Simulated $host:<name>" placeholder="$host:..." />
+    </div>
+  </header>
+
+  <main>
+    <div class="col" id="editorsCol">
+      <div class="card">
+        <div class="card-hd"><strong>1. org-preset.json</strong><span class="tag">$extends base</span></div>
+        <textarea id="layerPreset">{
+  // Shared organization defaults (referenced via $extends)
+  "editor.formatOnSave": true,
+  "editor.tabSize": 2,
+  "files.exclude": {
+    "**/.git": true,
+    "**/node_modules": true,
+  },
+  "editor.codeActionsOnSave": ["source.fixAll"],
+  "telemetry.telemetryLevel": "error",
+}</textarea>
+      </div>
+      <div class="card">
+        <div class="card-hd"><strong>2. .vscode/settings.base.json</strong><span class="tag">team committed</span></div>
+        <textarea id="layerBase">{
+  "$extends": "./org-preset.json",
+  "editor.tabSize": 4,
+  "$os:macos": {
+    "editor.fontFamily": "'JetBrains Mono', Menlo, monospace",
+    "terminal.integrated.defaultProfile.osx": "zsh"
+  },
+  "$os:windows": {
+    "editor.fontFamily": "'Cascadia Code', Consolas, monospace",
+    "terminal.integrated.defaultProfile.windows": "PowerShell"
+  },
+  "$os:linux,wsl": {
+    "editor.fontFamily": "'JetBrains Mono', monospace",
+    "terminal.integrated.defaultProfile.linux": "bash"
+  }
+}</textarea>
+      </div>
+      <div class="card">
+        <div class="card-hd"><strong>3. .vscode/settings.local.json</strong><span class="tag local">gitignored personal</span></div>
+        <textarea id="layerLocal">{
+  // Never dirties `git status`!
+  "editor.fontSize": 15,
+  "editor.codeActionsOnSave": { "$append": ["source.organizeImports"], "$unique": true },
+  "telemetry.telemetryLevel": { "$delete": true },
+  "$host:work-laptop": {
+    "editor.fontSize": 13,
+    "workbench.colorTheme": "GitHub Dark Default"
+  }
+}</textarea>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="card">
+        <div class="card-hd"><strong>Compiled .vscode/settings.json</strong><span class="tag out" id="keyCount">0 keys</span></div>
+        <div id="errorBar" class="error-bar"></div>
+        <pre id="compiledOut"></pre>
+      </div>
+      <div class="card">
+        <div class="card-hd"><strong>Provenance Cascade (vslayer explain)</strong><span class="badge" id="layerSummary"></span></div>
+        <input id="filterInput" class="search-box" placeholder="Filter setting key (e.g. editor.font)..." />
+        <div id="provList" class="prov-list"></div>
+      </div>
+    </div>
+  </main>
+
+  <div class="issues">
+    Zero-dependency layered settings compiler for VS Code, Cursor &amp; Windsurf.
+    Solves <a href="https://github.com/microsoft/vscode/issues/15909" target="_blank">vscode#15909</a> (extends),
+    <a href="https://github.com/microsoft/vscode/issues/5595" target="_blank">vscode#5595</a> (platform scopes),
+    and <a href="https://github.com/microsoft/vscode/issues/40233" target="_blank">vscode#40233</a> (local settings).
+  </div>
+
+  <script>
+    // Self-contained browser JSONC + layer compiler (mirrors src/jsonc.js & src/engine.js)
+    function stripJsonc(input) {
+      let i = 0, len = input.length, out = '', start = 0;
+      while (i < len) {
+        const ch = input.charCodeAt(i);
+        if (ch === 34) {
+          i++;
+          while (i < len) {
+            const sc = input.charCodeAt(i);
+            if (sc === 92) { i += 2; continue; }
+            if (sc === 34) { i++; break; }
+            i++;
+          }
+          continue;
+        }
+        if (ch === 47 && i + 1 < len) {
+          const n = input.charCodeAt(i + 1);
+          if (n === 47) {
+            if (i > start) out += input.slice(start, i);
+            i += 2;
+            while (i < len && input.charCodeAt(i) !== 10 && input.charCodeAt(i) !== 13) i++;
+            start = i;
+            continue;
+          }
+          if (n === 42) {
+            if (i > start) out += input.slice(start, i);
+            i += 2;
+            while (i < len && !(input.charCodeAt(i) === 42 && input.charCodeAt(i + 1) === 47)) i++;
+            i += 2;
+            start = i;
+            continue;
+          }
+        }
+        if (ch === 44) {
+          let j = i + 1;
+          while (j < len && (input.charCodeAt(j) <= 32)) j++;
+          if (j < len && (input.charCodeAt(j) === 125 || input.charCodeAt(j) === 93)) {
+            if (i > start) out += input.slice(start, i);
+            i++;
+            start = i;
+            continue;
+          }
+        }
+        i++;
+      }
+      if (len > start) out += input.slice(start, len);
+      return out;
+    }
+
+    const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+    const ARR_KEYS = new Set(['$append', '$prepend', '$remove', '$unique']);
+    const isArrDir = (v) => isObj(v) && Object.keys(v).length > 0 && Object.keys(v).every((k) => ARR_KEYS.has(k));
+    const isDelDir = (v) => isObj(v) && v.$delete === true && Object.keys(v).length === 1;
+
+    function evalScope(k, ctx) {
+      if (k.startsWith('$os:')) return { isScope: true, matches: k.slice(4).split(',').map((s) => s.trim().toLowerCase()).includes(ctx.os) };
+      if (k.startsWith('$host:')) return { isScope: true, matches: k.slice(6).split(',').map((s) => s.trim().toLowerCase()).includes(ctx.host) };
+      return { isScope: false, matches: false };
+    }
+
+    function applyLayer(target, obj, name, ctx, prov, prefix = '') {
+      if (!isObj(obj)) return;
+      const scopes = [];
+      for (const k of Object.keys(obj)) {
+        if (k === '$extends' || k === 'extends' || k === '$schema') continue;
+        const sc = evalScope(k, ctx);
+        if (sc.isScope) { if (sc.matches && isObj(obj[k])) scopes.push({ k, v: obj[k] }); continue; }
+        const val = obj[k];
+        const path = prefix ? `${prefix}.${k}` : k;
+        const push = (op, v) => { if (!prov.has(path)) prov.set(path, []); prov.get(path).push({ layer: name, op, value: v }); };
+        if (isDelDir(val)) { delete target[k]; push('delete', undefined); continue; }
+        if (isArrDir(val)) {
+          let arr = Array.isArray(target[k]) ? [...target[k]] : [];
+          if (Array.isArray(val.$prepend)) arr = [...val.$prepend, ...arr];
+          if (Array.isArray(val.$append)) arr = [...arr, ...val.$append];
+          if (Array.isArray(val.$remove)) arr = arr.filter((x) => !val.$remove.some((r) => JSON.stringify(r) === JSON.stringify(x)));
+          if (val.$unique) arr = arr.filter((x, idx, a) => a.findIndex((y) => JSON.stringify(y) === JSON.stringify(x)) === idx);
+          target[k] = arr;
+          push('array-merge', arr);
+          continue;
+        }
+        if (isObj(val)) { if (!isObj(target[k])) target[k] = {}; applyLayer(target[k], val, name, ctx, prov, path); continue; }
+        target[k] = structuredClone(val);
+        push('set', val);
+      }
+      for (const s of scopes) applyLayer(target, s.v, `${name} (${s.k})`, ctx, prov, prefix);
+    }
+
+    let currentOs = 'macos';
+    let liveMode = false;
+
+    function renderResult(settings, provMap, layers) {
+      const sorted = {};
+      for (const k of Object.keys(settings).sort()) sorted[k] = settings[k];
+      document.getElementById('compiledOut').textContent = JSON.stringify(sorted, null, 2);
+      document.getElementById('keyCount').textContent = `${Object.keys(sorted).length} top-level keys`;
+      document.getElementById('layerSummary').textContent = layers.join(' → ');
+
+      const filter = document.getElementById('filterInput').value.trim().toLowerCase();
+      const list = document.getElementById('provList');
+      list.innerHTML = '';
+      const entries = [...provMap.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+      for (const [k, chain] of entries) {
+        if (filter && !k.toLowerCase().includes(filter)) continue;
+        const row = document.createElement('div');
+        row.className = 'prov-row';
+        const keyEl = document.createElement('div');
+        keyEl.className = 'prov-key';
+        keyEl.textContent = k;
+        row.appendChild(keyEl);
+        chain.forEach((step, idx) => {
+          const isFinal = idx === chain.length - 1;
+          const st = document.createElement('div');
+          st.className = `prov-step${isFinal ? ' final' : ''}`;
+          st.innerHTML = `<span>${isFinal ? '●' : '○'}</span><span>${step.layer}</span><span class="prov-op ${step.op}">${step.op}</span><span>→ ${step.op === 'delete' ? '&lt;deleted&gt;' : JSON.stringify(step.value)}</span>`;
+          row.appendChild(st);
+        });
+        list.appendChild(row);
+      }
+    }
+
+    async function refresh() {
+      const errBar = document.getElementById('errorBar');
+      errBar.style.display = 'none';
+      const host = document.getElementById('hostInput').value.trim().toLowerCase();
+
+      if (liveMode) {
+        try {
+          const res = await fetch(`/api/inspect?os=${encodeURIComponent(currentOs)}&host=${encodeURIComponent(host)}`);
+          const data = await res.json();
+          if (data.error) throw new Error(data.error);
+          const prov = new Map(Object.entries(data.provenance));
+          renderResult(data.settings, prov, data.layers);
+        } catch (err) {
+          errBar.textContent = err.message;
+          errBar.style.display = 'block';
+        }
+        return;
+      }
+
+      try {
+        const layers = [
+          { name: 'org-preset.json', data: JSON.parse(stripJsonc(document.getElementById('layerPreset').value) || '{}') },
+          { name: '.vscode/settings.base.json', data: JSON.parse(stripJsonc(document.getElementById('layerBase').value) || '{}') },
+          { name: '.vscode/settings.local.json', data: JSON.parse(stripJsonc(document.getElementById('layerLocal').value) || '{}') },
+        ];
+        const result = {};
+        const prov = new Map();
+        const ctx = { os: currentOs, host };
+        for (const l of layers) applyLayer(result, l.data, l.name, ctx, prov);
+        renderResult(result, prov, layers.map((l) => l.name));
+      } catch (err) {
+        errBar.textContent = `Syntax error: ${err.message}`;
+        errBar.style.display = 'block';
+      }
+    }
+
+    document.querySelectorAll('.os-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.os-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentOs = btn.dataset.os;
+        refresh();
+      });
+    });
+    ['layerPreset', 'layerBase', 'layerLocal', 'hostInput', 'filterInput'].forEach((id) => {
+      document.getElementById(id).addEventListener('input', refresh);
+    });
+
+    // Auto-detect if running under `vslayer ui` local server
+    fetch('/api/inspect').then((r) => {
+      if (r.ok) {
+        liveMode = true;
+        const badge = document.getElementById('modeBadge');
+        badge.textContent = 'Live Workspace';
+        badge.classList.add('live');
+        document.getElementById('editorsCol').style.display = 'none';
+        document.querySelector('main').style.gridTemplateColumns = '1fr';
+        refresh();
+      } else {
+        refresh();
+      }
+    }).catch(refresh);
+  </script>
+</body>
+</html>

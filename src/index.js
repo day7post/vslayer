@@ -1,0 +1,20 @@
+export { parseJsonc, stripJsonc, JsoncSyntaxError } from './jsonc.js';
+export {
+  META_DELETE_KEY,
+  MAX_EXTENDS_DEPTH,
+  detectContext,
+  evalScopeKey,
+  isPlainObject,
+  isDeleteDirective,
+  isArrayDirective,
+  deepEqual,
+  compileLayers,
+  resolveExtendsPath,
+  loadLayerGraph,
+  compileWorkspace,
+  diffSettings,
+  computeCapturePatch,
+  sortKeysDeep,
+  formatCompiledSettings,
+  atomicWriteFile,
+} from './engine.js';
