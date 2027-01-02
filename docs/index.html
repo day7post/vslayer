@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>vslayer — Interactive Layered VS Code Settings Inspector</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%230d1117'/%3E%3Cpath d='M5 7h14v3H5zm3 5h11v3H8zm3 5h8v2h-8z' fill='%2358a6ff'/%3E%3C/svg%3E" />
   <style>
     :root {
       --bg: #0d1117;
@@ -448,19 +449,23 @@
     });
 
     // Auto-detect if running under `vslayer ui` local server
-    fetch('/api/inspect').then((r) => {
-      if (r.ok) {
-        liveMode = true;
-        const badge = document.getElementById('modeBadge');
-        badge.textContent = 'Live Workspace';
-        badge.classList.add('live');
-        document.getElementById('editorsCol').style.display = 'none';
-        document.querySelector('main').style.gridTemplateColumns = '1fr';
-        refresh();
-      } else {
-        refresh();
-      }
-    }).catch(refresh);
+    if (location.hostname === '127.0.0.1' || location.hostname === 'localhost') {
+      fetch('/api/inspect').then((r) => {
+        if (r.ok) {
+          liveMode = true;
+          const badge = document.getElementById('modeBadge');
+          badge.textContent = 'Live Workspace';
+          badge.classList.add('live');
+          document.getElementById('editorsCol').style.display = 'none';
+          document.querySelector('main').style.gridTemplateColumns = '1fr';
+          refresh();
+        } else {
+          refresh();
+        }
+      }).catch(refresh);
+    } else {
+      refresh();
+    }
   </script>
 </body>
 </html>
