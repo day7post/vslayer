@@ -3,6 +3,12 @@
 **Layered settings compiler for VS Code, Cursor, Windsurf & VSCodium.**  
 Zero runtime dependencies · Pure Node.js ESM · Single-pass JSONC · Interactive Layer Inspector
 
+[![CI](https://github.com/day7post/vslayer/actions/workflows/ci.yml/badge.svg)](https://github.com/day7post/vslayer/actions/workflows/ci.yml)
+[![Live Playground](https://img.shields.io/badge/Live%20Playground-GitHub%20Pages-22c55e)](https://day7post.github.io/vslayer/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
+> **Live Interactive Playground / 在线交互工作台**: **https://day7post.github.io/vslayer/**
+
 > **Solves three of the most upvoted, decade-old unresolved VS Code issues (3,584+ 👍 combined):**
 > - [`microsoft/vscode#15909`](https://github.com/microsoft/vscode/issues/15909) (**1,380+ 👍**, open since 2016) — *Add ability to extend from other settings files* (`$extends`)
 > - [`microsoft/vscode#5595`](https://github.com/microsoft/vscode/issues/5595) (**1,152+ 👍**, open since 2016) — *Allow to scope settings by platform* (`$os:windows`, `$os:macos`, `$os:linux`, `$os:wsl`)

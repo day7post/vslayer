@@ -63,6 +63,8 @@
     }
     .os-btn:hover { color: var(--text); border-color: var(--accent); }
     .os-btn.active { background: rgba(88,166,255,0.14); color: var(--accent); border-color: var(--accent); font-weight: 600; }
+    button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
     .host-input {
       background: var(--bg);
       border: 1px solid var(--border);
@@ -191,7 +193,7 @@
     <div class="col" id="editorsCol">
       <div class="card">
         <div class="card-hd"><strong>1. org-preset.json</strong><span class="tag">$extends base</span></div>
-        <textarea id="layerPreset">{
+        <textarea id="layerPreset" aria-label="org-preset.json JSONC layer">{
   // Shared organization defaults (referenced via $extends)
   "editor.formatOnSave": true,
   "editor.tabSize": 2,
@@ -205,7 +207,7 @@
       </div>
       <div class="card">
         <div class="card-hd"><strong>2. .vscode/settings.base.json</strong><span class="tag">team committed</span></div>
-        <textarea id="layerBase">{
+        <textarea id="layerBase" aria-label=".vscode/settings.base.json JSONC layer">{
   "$extends": "./org-preset.json",
   "editor.tabSize": 4,
   "$os:macos": {
@@ -224,7 +226,7 @@
       </div>
       <div class="card">
         <div class="card-hd"><strong>3. .vscode/settings.local.json</strong><span class="tag local">gitignored personal</span></div>
-        <textarea id="layerLocal">{
+        <textarea id="layerLocal" aria-label=".vscode/settings.local.json JSONC layer">{
   // Never dirties `git status`!
   "editor.fontSize": 15,
   "editor.codeActionsOnSave": { "$append": ["source.organizeImports"], "$unique": true },
@@ -239,13 +241,13 @@
 
     <div class="col">
       <div class="card">
-        <div class="card-hd"><strong>Compiled .vscode/settings.json</strong><span class="tag out" id="keyCount">0 keys</span></div>
+        <div class="card-hd"><strong>Compiled .vscode/settings.json</strong><div style="display:flex;gap:8px;align-items:center"><button id="copyJsonBtn" type="button" class="os-btn" style="padding:2px 8px">Copy JSON</button><span class="tag out" id="keyCount">0 keys</span></div></div>
         <div id="errorBar" class="error-bar"></div>
         <pre id="compiledOut"></pre>
       </div>
       <div class="card">
         <div class="card-hd"><strong>Provenance Cascade (vslayer explain)</strong><span class="badge" id="layerSummary"></span></div>
-        <input id="filterInput" class="search-box" placeholder="Filter setting key (e.g. editor.font)..." />
+        <input id="filterInput" class="search-box" aria-label="Filter setting key" placeholder="Filter setting key (e.g. editor.font)..." />
         <div id="provList" class="prov-list"></div>
       </div>
     </div>
@@ -373,7 +375,16 @@
           const isFinal = idx === chain.length - 1;
           const st = document.createElement('div');
           st.className = `prov-step${isFinal ? ' final' : ''}`;
-          st.innerHTML = `<span>${isFinal ? '●' : '○'}</span><span>${step.layer}</span><span class="prov-op ${step.op}">${step.op}</span><span>→ ${step.op === 'delete' ? '&lt;deleted&gt;' : JSON.stringify(step.value)}</span>`;
+          const bullet = document.createElement('span');
+          bullet.textContent = isFinal ? '●' : '○';
+          const layerSpan = document.createElement('span');
+          layerSpan.textContent = step.layer;
+          const opSpan = document.createElement('span');
+          opSpan.className = `prov-op ${step.op}`;
+          opSpan.textContent = step.op;
+          const valSpan = document.createElement('span');
+          valSpan.textContent = `→ ${step.op === 'delete' ? '<deleted>' : JSON.stringify(step.value)}`;
+          st.append(bullet, layerSpan, opSpan, valSpan);
           row.appendChild(st);
         });
         list.appendChild(row);
@@ -426,6 +437,14 @@
     });
     ['layerPreset', 'layerBase', 'layerLocal', 'hostInput', 'filterInput'].forEach((id) => {
       document.getElementById(id).addEventListener('input', refresh);
+    });
+    document.getElementById('copyJsonBtn').addEventListener('click', async () => {
+      const btn = document.getElementById('copyJsonBtn');
+      try {
+        await navigator.clipboard.writeText(document.getElementById('compiledOut').textContent || '');
+        btn.textContent = 'Copied!';
+        setTimeout(() => { btn.textContent = 'Copy JSON'; }, 1200);
+      } catch {}
     });
 
     // Auto-detect if running under `vslayer ui` local server
