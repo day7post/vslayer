@@ -127,12 +127,13 @@ async function main() {
         check: Boolean(flags.check),
       });
       if (flags.json) {
-        console.log(JSON.stringify({ ok: res.inSync || !flags.check, written: res.written, changes: res.changes, layers: res.compiled.layers, context: { os: res.compiled.context.os, host: res.compiled.context.host } }));
+        console.log(JSON.stringify({ ok: res.inSync || !flags.check, written: res.written, missingOutput: res.missingOutput, changes: res.changes, layers: res.compiled.layers, context: { os: res.compiled.context.os, host: res.compiled.context.host } }));
         if (flags.check && !res.inSync) process.exitCode = 1;
         return;
       }
       if (flags.check) {
-        formatChanges(res.changes);
+        if (res.missingOutput) console.log(red('.vscode/settings.json is missing'));
+        else formatChanges(res.changes);
         if (!res.inSync) process.exitCode = 1;
         return;
       }

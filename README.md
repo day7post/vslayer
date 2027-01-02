@@ -26,8 +26,9 @@ Every team using VS Code, Cursor, or Windsurf hits the same three walls:
 Requires **Node.js ≥ 18** (zero npm dependencies).
 
 ```bash
-# 1. Split your existing .vscode/settings.json into team base + gitignored local layer
-npx github:day7post/vslayer init
+# 1. Install the CLI, then split your existing settings into team and local layers
+npm install -g github:day7post/vslayer
+vslayer init
 
 # 2. Edit .vscode/settings.base.json (team) or .vscode/settings.local.json (personal)
 # 3. Compile into .vscode/settings.json
@@ -88,7 +89,7 @@ vslayer explain editor.fontFamily --os macos
 ```
 
 ### 3. Gitignored Personal Overrides (`vscode#40233`)
-`vslayer init` creates `.vscode/settings.local.json` and adds it to `.gitignore` automatically.
+`vslayer init` creates `.vscode/settings.local.json` and adds it to `.gitignore` automatically. The generated `.vscode/settings.json` contains both shared and personal settings: if you want it local-only, commit the base layer, add the generated file to your ignore rules, and review any existing tracked file before explicitly untracking it. `vslayer doctor` checks actual Git tracking and ignore status for both paths; it never edits the Git index.
 
 - **Deep merge** for nested objects (`files.exclude`, `[typescript]`, `workbench.colorCustomizations`)
 - **Explicit key deletion**: `{ "$delete": true }` removes an inherited key cleanly
@@ -131,7 +132,7 @@ vslayer capture
 | `vslayer explain [key]` | Show the complete layer cascade & provenance for one or all settings |
 | `vslayer capture` | Pull manual VS Code UI edits back into `settings.local.json` (`--to base` for team layer) |
 | `vslayer watch` | Watch all resolved layer files (including `$extends` targets) and recompile on save |
-| `vslayer doctor` | Audit `.gitignore` hygiene, JSONC syntax, `$extends` cycles, and drift |
+| `vslayer doctor` | Audit tracked/ignored local and generated paths, JSONC syntax, `$extends` cycles, and drift |
 | `vslayer ui` | Start local Interactive Layer Inspector (`http://127.0.0.1:4780`) |
 
 ---

@@ -15,7 +15,7 @@
     "node": ">=18.0.0"
   },
   "scripts": {
-    "test": "node --test tests/*.test.js",
+    "test": "node --test tests/unit.test.js tests/property.test.js",
     "bench": "node benchmarks/bench.js",
     "doctor": "node bin/vslayer.js doctor"
   },

@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { parseJsonc } from './jsonc.js';
 import {
   atomicWriteFile,
@@ -88,18 +89,19 @@ export function runInit(workspaceDir, options = {}) {
 export function runBuild(workspaceDir, options = {}) {
   const compiled = compileWorkspace(workspaceDir, { context: options.context });
   const nextContent = formatCompiledSettings(compiled.settings, compiled);
-  const currentObj = fs.existsSync(compiled.outputPath)
+  const missingOutput = !fs.existsSync(compiled.outputPath);
+  const currentObj = !missingOutput
     ? parseJsonc(fs.readFileSync(compiled.outputPath, 'utf8'), compiled.outputPath)
     : {};
   const changes = diffSettings(currentObj, compiled.settings);
 
   if (options.check) {
-    return { compiled, changes, written: false, inSync: changes.length === 0 };
+    return { compiled, changes, missingOutput, written: false, inSync: !missingOutput && changes.length === 0 };
   }
   if (!options.dryRun) {
     atomicWriteFile(compiled.outputPath, nextContent);
   }
-  return { compiled, changes, written: !options.dryRun, inSync: changes.length === 0, content: nextContent };
+  return { compiled, changes, missingOutput, written: !options.dryRun, inSync: !missingOutput && changes.length === 0, content: nextContent };
 }
 
 export function runDiff(workspaceDir, options = {}) {
@@ -181,14 +183,24 @@ export function runDoctor(workspaceDir, options = {}) {
   }
   checks.push('Layer source files present');
 
-  // Check .gitignore hygiene
-  if (fs.existsSync(localPath)) {
+  // Git's tracked-file and ignore rules are authoritative, including nested
+  // patterns, negations and global excludes. This never changes the index.
+  const git = (...args) => spawnSync('git', args, {cwd: workspaceDir, stdio: 'ignore', shell: false}).status;
+  if (git('rev-parse', '--is-inside-work-tree') === 0) {
+    for (const relative of ['.vscode/settings.local.json', '.vscode/settings.json']) {
+      if (git('ls-files', '--error-unmatch', '--', relative) === 0) {
+        issues.push({severity:'warn', message: relative + ' is tracked by Git. Local overrides may appear in commits. Review and explicitly untrack it only if your team intends that.'});
+      } else if (git('check-ignore', '--no-index', '-q', '--', relative) !== 0) {
+        issues.push({severity:'warn', message: relative + ' is not ignored by Git. Generated or personal settings may appear in commits.'});
+      } else checks.push('Git ignores ' + relative);
+    }
+  } else if (fs.existsSync(localPath)) {
     const gi = fs.existsSync(giPath) ? fs.readFileSync(giPath, 'utf8') : '';
     const hasIgnore = gi.split(/\r?\n/).some((l) => l.trim() === GITIGNORE_MARKER || l.trim() === 'settings.local.json');
     if (!hasIgnore) {
       issues.push({ severity: 'warn', message: '.vscode/settings.local.json is not listed in .gitignore — personal overrides may leak into Git.' });
     } else {
-      checks.push('.gitignore protects settings.local.json');
+      checks.push('.gitignore lists settings.local.json; Git index was not verified');
     }
   }
 
@@ -196,7 +208,9 @@ export function runDoctor(workspaceDir, options = {}) {
   try {
     const res = runDiff(workspaceDir, options);
     checks.push(`Compiled ${res.compiled.layers.length} layer(s) cleanly (os=${res.compiled.context.os})`);
-    if (res.changes.length > 0) {
+    if (!fs.existsSync(res.compiled.outputPath)) {
+      issues.push({severity:'warn', message:'.vscode/settings.json is missing. Run vslayer build.'});
+    } else if (res.changes.length > 0) {
       issues.push({
         severity: 'warn',
         message: `.vscode/settings.json has ${res.changes.length} key(s) out of sync with layers. Run \`vslayer build\` or \`vslayer capture\`.`,

@@ -186,3 +186,35 @@ test('Inspector HTTP server serves /api/inspect and playground HTML on 127.0.0.1
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('doctor detects actual Git tracked paths even when ignore patterns list them', () => {
+  const dir = makeTmpDir();
+  try {
+    execFileSync('git',['init','-q'],{cwd:dir});
+    fs.mkdirSync(path.join(dir,'.vscode'));
+    fs.writeFileSync(path.join(dir,'.vscode','settings.base.json'),'{}');
+    fs.writeFileSync(path.join(dir,'.vscode','settings.local.json'),'{}');
+    fs.writeFileSync(path.join(dir,'.vscode','settings.json'),'{}');
+    execFileSync('git',['add','.vscode/settings.json'],{cwd:dir});
+    fs.writeFileSync(path.join(dir,'.gitignore'),'.vscode/settings*.json\n!.vscode/settings.base.json\n');
+    const res=runDoctor(dir);
+    assert.ok(res.issues.some(i=>i.message.includes('settings.json is tracked by Git')));
+    assert.ok(res.checks.some(i=>i.includes('settings.local.json')));
+    // The generated file remains in the index; the doctor is read-only.
+    assert.match(execFileSync('git',['ls-files'],{cwd:dir,encoding:'utf8'}),/settings.json/);
+  } finally { fs.rmSync(dir,{recursive:true,force:true}); }
+});
+test('build --check does not pass when empty generated settings are absent', () => {
+  const dir = makeTmpDir();
+  try {
+    fs.mkdirSync(path.join(dir,'.vscode'));
+    fs.writeFileSync(path.join(dir,'.vscode','settings.base.json'),'{}');
+    const res=runBuild(dir,{check:true});
+    assert.equal(res.inSync,false);
+    assert.equal(res.missingOutput,true);
+    assert.throws(()=>execFileSync(process.execPath,[BIN,'build','--dir',dir,'--check'],{encoding:'utf8'}),/Command failed/);
+    assert.ok(!fs.existsSync(path.join(dir,'.vscode','settings.json')));
+    runBuild(dir);
+    assert.equal(runBuild(dir,{check:true}).inSync,true);
+  } finally { fs.rmSync(dir,{recursive:true,force:true}); }
+});
